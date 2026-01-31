@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHANTOM PROTOCOL — Tactical Shooter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'neon-cyan': '#00f0ff',
+                        'neon-magenta': '#ff00a0',
+                        'neon-orange': '#ff6b00',
+                        'dark-bg': '#0a0a0f',
+                        'darker': '#050508',
+                    },
+                    fontFamily: {
+                        'display': ['Orbitron', 'sans-serif'],
+                        'body': ['Rajdhani', 'sans-serif'],
+                        'mono': ['Share Tech Mono', 'monospace'],
+                    },
+                    animation: {
+                        'glitch': 'glitch 1s linear infinite',
+                        'scan': 'scan 4s linear infinite',
+                        'pulse-neon': 'pulse-neon 2s ease-in-out infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        glitch: {
+                            '2%, 64%': { transform: 'translate(2px,0) skew(0deg)' },
+                            '4%, 60%': { transform: 'translate(-2px,0) skew(0deg)' },
+                            '62%': { transform: 'translate(0,0) skew(5deg)' },
+                        },
+                        scan: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100vh)' },
+                        },
+                        'pulse-neon': {
+                            '0%, 100%': { opacity: 1, boxShadow: '0 0 20px currentColor' },
+                            '50%': { opacity: 0.5, boxShadow: '0 0 5px currentColor' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00f0ff;
+            border-radius: 4px;
+        }
+        
+        /* Glitch effect */
+        .glitch {
+            position: relative;
+        }
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .glitch::before {
+            animation: glitch-1 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) both infinite;
+            color: #00f0ff;
+            z-index: -1;
+        }
+        .glitch::after {
+            animation: glitch-2 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) reverse both infinite;
+            color: #ff00a0;
+            z-index: -2;
+        }
+        
+        @keyframes glitch-1 {
+            0% { clip-path: inset(40% 0 61% 0); transform: translate(-2px, 2px); }
+            20% { clip-path: inset(92% 0 1% 0); transform: translate(2px, -2px); }
+            40% { clip-path: inset(43% 0 1% 0); transform: translate(-2px, 2px); }
+            60% { clip-path: inset(25% 0 58% 0); transform: translate(2px, -2px); }
+            80% { clip-path: inset(54% 0 7% 0); transform: translate(-2px, 2px); }
+            100% { clip-path: inset(58% 0 43% 0); transform: translate(2px, -2px); }
+        }
+        
+        @keyframes glitch-2 {
+            0% { clip-path: inset(65% 0 20% 0); transform: translate(2px, -2px); }
+            20% { clip-path: inset(15% 0 5% 0); transform: translate(-2px, 2px); }
+            40% { clip-path: inset(85% 0 10% 0); transform: translate(2px, -2px); }
+            60% { clip-path: inset(30% 0 50% 0); transform: translate(-2px, 2px); }
+            80% { clip-path: inset(70% 0 25% 0); transform: translate(2px, -2px); }
+            100% { clip-path: inset(10% 0 80% 0); transform: translate(-2px, 2px); }
+        }
+        
+        /* Scanline overlay */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.1) 50%,
+                rgba(0,0,0,0.1)
+            );
+            background-size: 100% 4px;
+            opacity: 0.3;
+        }
+        
+        /* Particle canvas */
+        #particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        /* Hero parallax */
+        .hero-bg {
+            background-attachment: fixed;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+        
+        /* Neon border glow */
+        .neon-border-cyan {
+            box-shadow: 0 0 10px #00f0ff, inset 0 0 10px rgba(0, 240, 255, 0.1);
+            border: 1px solid #00f0ff;
+        }
+        .neon-border-magenta {
+            box-shadow: 0 0 10px #ff00a0, inset 0 0 10px rgba(255, 0, 160, 0.1);
+            border: 1px solid #ff00a0;
+        }
+        .neon-border-orange {
+            box-shadow: 0 0 10px #ff6b00, inset 0 0 10px rgba(255, 107, 0, 0.1);
+            border: 1px solid #ff6b00;
+        }
+        
+        /* Text gradient */
+        .text-gradient-cyan {
+            background: linear-gradient(135deg, #00f0ff 0%, #00a0ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .text-gradient-magenta {
+            background: linear-gradient(135deg, #ff00a0 0%, #ff0060 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .text-gradient-orange {
+            background: linear-gradient(135deg, #ff6b00 0%, #ffaa00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Character card hover */
+        .char-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .char-card:hover {
+            transform: translateY(-10px) scale(1.02);
+        }
+        .char-card:hover .char-overlay {
+            opacity: 1;
+        }
+        .char-overlay {
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        
+        /* Feature hexagon */
+        .hexagon {
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        }
+        
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        /* Reveal animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="bg-dark-bg text-white font-body overflow-x-hidden">
+    <!-- Scanline Overlay -->
+    <div class="scanlines"></div>
+    
+    <!-- Particle Canvas -->
+    <canvas id="particles"></canvas>
+    
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 w-full z-50 bg-dark-bg/80 backdrop-blur-md border-b border-white/10">
+        <div class="w-full px-6 lg:px-12 py-4 flex justify-between items-center">
+            <a href="#" class="font-display text-2xl font-black tracking-wider">
+                <span class="text-white">PHANTOM</span><span class="text-neon-cyan">_</span><span class="text-neon-magenta">PROTOCOL</span>
+            </a>
+            <div class="hidden md:flex items-center gap-8">
+                <a href="#world" class="text-gray-300 hover:text-neon-cyan transition-colors text-sm tracking-widest uppercase">The World</a>
+                <a href="#operatives" class="text-gray-300 hover:text-neon-magenta transition-colors text-sm tracking-widest uppercase">Operatives</a>
+                <a href="#features" class="text-gray-300 hover:text-neon-orange transition-colors text-sm tracking-widest uppercase">Features</a>
+                <a href="#preorder" class="px-6 py-2 bg-gradient-to-r from-neon-cyan to-neon-magenta font-display font-bold text-black text-sm uppercase tracking-wider hover:shadow-lg hover:shadow-neon-cyan/50 transition-all">Pre-Order</a>
+            </div>
+            <button class="md:hidden text-white" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-dark-bg border-t border-white/10">
+            <div class="px-6 py-4 space-y-4">
+                <a href="#world" class="block text-gray-300 hover:text-neon-cyan">The World</a>
+                <a href="#operatives" class="block text-gray-300 hover:text-neon-magenta">Operatives</a>
+                <a href="#features" class="block text-gray-300 hover:text-neon-orange">Features</a>
+                <a href="#preorder" class="block text-neon-cyan font-bold">Pre-Order</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative w-full h-screen flex items-center justify-center overflow-hidden">
+        <!-- Background Image with Overlay -->
+        <div class="absolute inset-0 hero-bg" style="background-image: url('https://images.unsplash.com/photo-1515630278258-407f66498911?w=1920&q=80');">
+            <div class="absolute inset-0 bg-gradient-to-b from-dark-bg/60 via-dark-bg/40 to-dark-bg"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-neon-cyan/10 to-neon-magenta/10 mix-blend-overlay"></div>
+        </div>
+        
+        <!-- Animated Grid Overlay -->
+        <div class="absolute inset-0 opacity-20" style="background-image: linear-gradient(rgba(0, 240, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, 0.1) 1px, transparent 1px); background-size: 50px 50px;"></div>
+        
+        <!-- Hero Content -->
+        <div class="relative z-10 text-center px-6 max-w-6xl mx-auto">
+            <div class="mb-6 inline-block">
+                <span class="font-mono text-neon-cyan text-sm tracking-[0.5em] uppercase animate-pulse">/// Classified: Level 5 Clearance ///</span>
+            </div>
+            
+            <h1 class="font-display text-6xl md:text-8xl lg:text-9xl font-black mb-6 leading-none">
+                <div class="glitch" data-text="PHANTOM">PHANTOM</div>
+                <div class="text-gradient-cyan glitch" data-text="PROTOCOL">PROTOCOL</div>
+            </h1>
+            
+            <p class="font-body text-xl md:text-2xl text-gray-300 max-w-2xl mx-auto mb-4 tracking-wide">
+                The city is divided. The data is power. <span class="text-neon-magenta">You are the weapon.</span>
+            </p>
+            
+            <p class="font-mono text-sm text-gray-500 mb-12 tracking-widest uppercase">
+                Tactical Shooter • 4K Ultra HD • Multiplayer
+            </p>
+            
+            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <a href="#preorder" class="group relative px-10 py-4 bg-transparent overflow-hidden neon-border-cyan hover:bg-neon-cyan/10 transition-all">
+                    <span class="relative z-10 font-display font-bold text-neon-cyan text-lg tracking-wider uppercase group-hover:text-white transition-colors">Secure Pre-Order</span>
+                </a>
+                <a href="#world" class="group px-10 py-4 border border-white/20 hover:border-neon-magenta hover:bg-neon-magenta/10 transition-all">
+                    <span class="font-display font-bold text-white text-lg tracking-wider uppercase">Enter the World</span>
+                </a>
+            </div>
+            
+            <!-- Release Date -->
+            <div class="mt-16 font-mono text-sm">
+                <span class="text-gray-500">GLOBAL RELEASE</span>
+                <div class="text-2xl md:text-3xl text-neon-orange font-bold tracking-widest mt-2">Q4 2025</div>
+            </div>
+        </div>
+        
+        <!-- Scroll Indicator -->
+        <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <div class="w-6 h-10 border-2 border-neon-cyan rounded-full flex justify-center">
+                <div class="w-1 h-3 bg-neon-cyan rounded-full mt-2 animate-pulse"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- The World / Story Section -->
+    <section id="world" class="relative w-full py-32 bg-darker overflow-hidden">
+        <div class="w-full px-6 lg:px-12">
+            <div class="max-w-7xl mx-auto">
+                <!-- Section Header -->
+                <div class="reveal mb-20">
+                    <span class="font-mono text-neon-cyan text-sm tracking-[0.5em] uppercase">/// Sector 7 Archive</span>
+                    <h2 class="font-display text-5xl md:text-7xl font-black mt-4 mb-6">
+                        <span class="text-white">THE</span> <span class="text-gradient-magenta">WORLD</span>
+                    </h2>
+                    <div class="w-32 h-1 bg-gradient-to-r from-neon-cyan to-neon-magenta"></div>
+                </div>
+                
+                <!-- Story Content Grid -->
+                <div class="grid lg:grid-cols-2 gap-16 items-center">
+                    <!-- Text Content -->
+                    <div class="reveal space-y-8">
+                        <h3 class="font-display text-3xl md:text-4xl font-bold text-white leading-tight">
+                            Neo-Shanghai, 2087. <br>
+                            <span class="text-neon-cyan">The Sprawl consumes all.</span>
+                        </h3>
+                        
+                        <div class="space-y-6 text-gray-300 text-lg leading-relaxed">
+                            <p>
+                                What was once a gleaming metropolis is now a battleground. Megacorporations have carved the city into sovereign territories, each guarded by private armies and AI defense networks.
+                            </p>
+                            <p>
+                                In the shadows between these corporate fiefdoms, <span class="text-neon-magenta font-semibold">the Phantoms</span> operate—elite mercenaries, rogue hackers, and corporate defectors united by a single code: take the job, get the data, survive the night.
+                            </p>
+                            <p class="border-l-4 border-neon-orange pl-6 text-neon-orange font-mono">
+                                "In a world of total surveillance, the only true freedom is invisibility."
+                            </p>
+                        </div>
+                        
+                        <!-- Key Locations -->
+                        <div class="grid grid-cols-3 gap-4 pt-8">
+                            <div class="text-center p-4 bg-white/5 border border-white/10">
+                                <div class="text-3xl mb-2">🏢</div>
+                                <div class="font-mono text-neon-cyan text-xs uppercase">Corp Towers</div>
+                            </div>
+                            <div class="text-center p-4 bg-white/5 border border-white/10">
+                                <div class="text-3xl mb-2">🚇</div>
+                                <div class="font-mono text-neon-magenta text-xs uppercase">Underground</div>
+                            </div>
+                            <div class="text-center p-4 bg-white/5 border border-white/10">
+                                <div class="text-3xl mb-2">🏭</div>
+                                <div class="font-mono text-neon-orange text-xs uppercase">The Rust</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Image -->
+                    <div class="reveal relative">
+                        <div class="relative aspect-[4/5] overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1555680202-c86f0e12f086?w=800&q=80" 
+                                 alt="Cyberpunk City" 
+                                 class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-dark-bg via-transparent to-transparent"></div>
+                            <div class="absolute inset-0 border border-neon-cyan/30"></div>
+                            
+                            <!-- Floating Data Points -->
+                            <div class="absolute top-8 left-8 font-mono text-xs text-neon-cyan">
+                                <div class="animate-pulse">LOC: SECTOR 7</div>
+                                <div>THREAT: MAXIMUM</div>
+                            </div>
+                            
+                            <div class="absolute bottom-8 right-8 font-mono text-xs text-neon-magenta text-right">
+                                <div class="animate-pulse">POPULATION: 47M</div>
+                                <div>CONTROL: FRAGMENTED</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Decorative Elements -->
+                        <div class="absolute -top-4 -right-4 w-24 h-24 border-t-2 border-r-2 border-neon-cyan"></div>
+                        <div class="absolute -bottom-4 -left-4 w-24 h-24 border-b-2 border-l-2 border-neon-magenta"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Operatives / Characters Section -->
+    <section id="operatives" class="relative w-full py-32 bg-dark-bg overflow-hidden">
+        <!-- Background Grid -->
+        <div class="absolute inset-0 opacity-5" style="background-image: radial-gradient(circle at 2px 2px, rgba(0, 240, 255, 0.3) 1px, transparent 0); background-size: 40px 40px;"></div>
+        
+        <div class="w-full px-6 lg:px-12 relative z-10">
+            <div class="max-w-7xl mx-auto">
+                <!-- Section Header -->
+                <div class="reveal text-center mb-20">
+                    <span class="font-mono text-neon-magenta text-sm tracking-[0.5em] uppercase">/// Asset Database</span>
+                    <h2 class="font-display text-5xl md:text-7xl font-black mt-4 mb-6">
+                        <span class="text-white">THE</span> <span class="text-gradient-cyan">OPERATIVES</span>
+                    </h2>
+                    <p class="text-gray-400 max-w-2xl mx-auto text-lg">
+                        Choose your Phantom. Each operative brings unique skills, weapons, and tactical advantages to the battlefield.
+                    </p>
+                    <div class="w-32 h-1 bg-gradient-to-r from-neon-magenta to-neon-cyan mx-auto mt-8"></div>
+                </div>
+                
+                <!-- Character Grid -->
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <!-- Character 1: VEX -->
+                    <div class="reveal char-card group relative bg-darker border border-white/10 overflow-hidden">
+                        <div class="aspect-[3/4] relative overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=600&q=80" 
+                                 alt="VEX - The Hacker" 
+                                 class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/50 to-transparent"></div>
+                            <div class="absolute inset-0 bg-neon-cyan/0 group-hover:bg-neon-cyan/10 transition-colors"></div>
+                            
+                            <!-- Class Badge -->
+                            <div class="absolute top-4 left-4 px-3 py-1 bg-neon-cyan text-black font-mono text-xs font-bold uppercase">
+                                Infiltrator
+                            </div>
+                        </div>
+                        
+                        <div class="p-6 relative">
+                            <h3 class="font-display text-2xl font-bold text-white mb-1">VEX</h3>
+                            <p class="text-neon-cyan font-mono text-sm mb-4">/// The Architect</p>
+                            <p class="text-gray-400 text-sm mb-4">
+                                Former corporate netrunner turned ghost in the machine. Can bypass any security system and turn enemy tech against them.
+                            </p>
+                            
+                            <!-- Stats -->
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">HACK</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[95%] bg-neon-cyan"></div></div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">STEALTH</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[90%] bg-neon-cyan"></div></div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">COMBAT</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[40%] bg-neon-cyan"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Character 2: KAI -->
+                    <div class="reveal char-card group relative bg-darker border border-white/10 overflow-hidden" style="transition-delay: 100ms;">
+                        <div class="aspect-[3/4] relative overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&q=80" 
+                                 alt="KAI - The Soldier" 
+                                 class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/50 to-transparent"></div>
+                            <div class="absolute inset-0 bg-neon-orange/0 group-hover:bg-neon-orange/10 transition-colors"></div>
+                            
+                            <div class="absolute top-4 left-4 px-3 py-1 bg-neon-orange text-black font-mono text-xs font-bold uppercase">
+                                Assault
+                            </div>
+                        </div>
+                        
+                        <div class="p-6 relative">
+                            <h3 class="font-display text-2xl font-bold text-white mb-1">KAI</h3>
+                            <p class="text-neon-orange font-mono text-sm mb-4">/// The Vanguard</p>
+                            <p class="text-gray-400 text-sm mb-4">
+                                Ex-military cyborg with experimental combat chassis. Leads from the front, takes the hits, and delivers devastating firepower.
+                            </p>
+                            
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">COMBAT</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[95%] bg-neon-orange"></div></div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">DEFENSE</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[85%] bg-neon-orange"></div></div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">HACK</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[20%] bg-neon-orange"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Character 3: RAVEN -->
+                    <div class="reveal char-card group relative bg-darker border border-white/10 overflow-hidden" style="transition-delay: 200ms;">
+                        <div class="aspect-[3/4] relative overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&q=80" 
+                                 alt="RAVEN - The Sniper" 
+                                 class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/50 to-transparent"></div>
+                            <div class="absolute inset-0 bg-neon-magenta/0 group-hover:bg-neon-magenta/10 transition-colors"></div>
+                            
+                            <div class="absolute top-4 left-4 px-3 py-1 bg-neon-magenta text-black font-mono text-xs font-bold uppercase">
+                                Recon
+                            </div>
+                        </div>
+                        
+                        <div class="p-6 relative">
+                            <h3 class="font-display text-2xl font-bold text-white mb-1">RAVEN</h3>
+                            <p class="text-neon-magenta font-mono text-sm mb-4">/// The Specter</p>
+                            <p class="text-gray-400 text-sm mb-4">
+                                Silent hunter with neural-linked optics. Controls the battlefield from the shadows, eliminating targets before they know she's there.
+                            </p>
+                            
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">PRECISION</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[100%] bg-neon-magenta"></div></div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">STEALTH</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[80%] bg-neon-magenta"></div></div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">DEFENSE</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[30%] bg-neon-magenta"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Character 4: JET -->
+                    <div class="reveal char-card group relative bg-darker border border-white/10 overflow-hidden" style="transition-delay: 300ms;">
+                        <div class="aspect-[3/4] relative overflow-hidden">
+                            <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=600&q=80" 
+                                 alt="JET - The Medic" 
+                                 class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 grayscale group-hover:grayscale-0">
+                            <div class="absolute inset-0 bg-gradient-to-t from-darker via-darker/50 to-transparent"></div>
+                            <div class="absolute inset-0 bg-green-500/0 group-hover:bg-green-500/10 transition-colors"></div>
+                            
+                            <div class="absolute top-4 left-4 px-3 py-1 bg-green-500 text-black font-mono text-xs font-bold uppercase">
+                                Support
+                            </div>
+                        </div>
+                        
+                        <div class="p-6 relative">
+                            <h3 class="font-display text-2xl font-bold text-white mb-1">JET</h3>
+                            <p class="text-green-400 font-mono text-sm mb-4">/// The Surgeon</p>
+                            <p class="text-gray-400 text-sm mb-4">
+                                Combat medic with illegal nano-tech implants. Keeps the team alive while deploying tactical drones and suppression fields.
+                            </p>
+                            
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">SUPPORT</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[95%] bg-green-500"></div></div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">TECH</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[70%] bg-green-500"></div></div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-gray-500 w-16">COMBAT</span>
+                                    <div class="flex-1 h-1 bg-white/10"><div class="h-full w-[50%] bg-green-500"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="relative w-full py-32 bg-darker overflow-hidden">
+        <div class="w-full px-6 lg:px-12">
+            <div class="max-w-7xl mx-auto">
+                <!-- Section Header -->
+                <div class="reveal text-center mb-20">
+                    <span class="font-mono text-neon-orange text-sm tracking-[0.5em] uppercase">/// System Features</span>
+                    <h2 class="font-display text-5xl md:text-7xl font-black mt-4 mb-6">
+                        <span class="text-white">TACTICAL</span> <span class="text-gradient-orange">SUPREMACY</span>
+                    </h2>
+                    <div class="w-32 h-1 bg-gradient-to-r from-neon-orange to-neon-cyan mx-auto"></div>
+                </div>
+                
+                <!-- Features Grid -->
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Feature 1: Neural Combat -->
+                    <div class="reveal group relative">
+                        <div class="relative bg-dark-bg border border-white/10 p-8 h-full overflow-hidden hover:border-neon-cyan transition-colors">
+                            <!-- Background Image -->
+                            <div class="absolute inset-0 opacity-20 group-hover:opacity-30 transition-opacity">
+                                <img src="https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&q=80" 
+                                     alt="Tactical Combat" 
+                                     class="w-full h-full object-cover">
+                            </div>
+                            <div class="absolute inset-0 bg-gradient-to-t from-dark-bg via-dark-bg/90 to-transparent"></div>
+                            
+                            <div class="relative z-10">
+                                <div class="w-16 h-16 mb-6 flex items-center justify-center border border-neon-cyan text-neon-cyan">
+                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                    </svg>
+                                </div>
+                                
+                                <h3 class="font-display text-2xl font-bold text-white mb-4">NEURAL COMBAT</h3>
+                                <p class="text-gray-400 mb-6">
+                                    Slow-motion tactical targeting with neural-linked weapons. Time your shots, exploit weak points, and execute devastating combo attacks in seamless first-person action.
+                                </p>
+                                
+                                <ul class="space-y-2 font-mono text-sm text-neon-cyan">
+                                    <li class="flex items-center gap-2">
+                                        <span class="w-1 h-1 bg-neon-cyan"></span>
+                                        Bullet-time targeting
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <span class="w-1 h-1 bg-neon-cyan"></span>
+                                        Destructible environments
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <span class="w-1 h-1 bg-neon-cyan"></span>
+                                        Weapon customization
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Feature 2: Squad Operations -->
+                    <div class="reveal group relative" style="transition-delay: 100ms;">
+                        <div class="relative bg-dark-bg border border-white/10 p-8 h-full overflow-hidden hover:border-neon-magenta transition-colors">
+                            <div class="absolute inset-0 opacity-20 group-hover:opacity-30 transition-opacity">
+                                <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&q=80" 
+                                     alt="Multiplayer" 
+                                     class="w-full h-full object-cover">
+                            </div>
+                            <div class="absolute inset-0 bg-gradient-to-t from-dark-bg via-dark-bg/90 to-transparent"></div>
+                            
+                            <div class="relative z-10">
+                                <div class="w-16 h-16 mb-6 flex items-center justify-center border border-neon-magenta text-neon-magenta">
+                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                    </svg>
+                                </div>
+                                
+                                <h3 class="font-display text-2xl font-bold text-white mb-4">SQUAD OPS</h3>
+                                <p class="text-gray-400 mb-6">
+                                    4-player cooperative missions or competitive 8v8 tactical warfare. Coordinate with your team using in-game voice and tactical HUD markers.
+                                </p>
+                                
+                                <ul class="space-y-2 font-mono text-sm text-neon-magenta">
+                                    <li class="flex items-center gap-2">
+                                        <span class="w-1 h-1 bg-neon-magenta"></span>
+                                        4-player co-op campaign
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <span class="w-1 h-1 bg-neon-magenta"></span>
+                                        8v8 competitive modes
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <span class="w-1 h-1 bg-neon-magenta"></span>
+                                        Cross-platform play
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Feature 3: Living City -->
+                    <div class="reveal group relative" style="transition-delay: 200ms;">
+                        <div class="relative bg-dark-bg border border-white/10 p-8 h-full overflow-hidden hover:border-neon-orange transition-colors">
+                            <div class="absolute inset-0 opacity-20 group-hover:opacity-30 transition-opacity">
+                                <img src="https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=600&q=80" 
+                                     alt="Dynamic City" 
+                                     class="w-full h-full object-cover">
+                            </div>
+                            <div class="absolute inset-0 bg-gradient-to-t from-dark-bg via-dark-bg/90 to-transparent"></div>
+                            
+                            <div class="relative z-10">
+                                <div class="w-16 h-16 mb-6 flex items-center justify-center border border-neon-orange text-neon-orange">
+                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                                    </svg>
+                                </div>
+                                
+                                <h3 class="font-display text-2xl font-bold text-white mb-4">LIVING CITY</h3>
+                                <p class="text-gray-400 mb-6">
+                                    Neo-Shanghai evolves with every mission. Dynamic weather, day/night cycles, and reactive NPCs create a truly immersive cyberpunk playground.
+                                </p>
+                                
+                                <ul class="space-y-2 font-mono text-sm text-neon-orange">
+                                    <li class="flex items-center gap-2">
+                                        <span class="w-1 h-1 bg-neon-orange"></span>
+                                        Dynamic weather system
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <span class="w-1 h-1 bg-neon-orange"></span>
+                                        Vertical exploration
+                                    </li>
+                                    <li class="flex items-center gap-2">
+                                        <span class="w-1 h-1 bg-neon-orange"></span>
+                                        Faction territory wars
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pre-Order / CTA Section -->
+    <section id="preorder" class="relative w-full py-32 overflow-hidden">
+        <!-- Background -->
+        <div class="absolute inset-0">
+            <img src="https://images.unsplash.com/photo-1533134486753-c833f0ed4866?w=1920&q=80" 
+                 alt="Tactical Background" 
+                 class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-b from-dark-bg/90 via-dark-bg/80 to-dark-bg/90"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-neon-cyan/20 to-neon-magenta/20 mix-blend-overlay"></div>
+        </div>
+        
+        <!-- Animated Border -->
+        <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-neon-cyan to-transparent animate-pulse"></div>
+        <div class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-neon-magenta to-transparent animate-pulse"></div>
+        
+        <div class="w-full px-6 lg:px-12 relative z-10">
+            <div class="max-w-4xl mx-auto text-center">
+                <div class="reveal">
+                    <span class="font-mono text-neon-cyan text-sm tracking-[0.5em] uppercase animate-pulse">/// Mission Briefing</span>
+                    
+                    <h2 class="font-display text-5xl md:text-7xl font-black mt-6 mb-6">
+                        <span class="text-white">JOIN THE</span><br>
+                        <span class="text-gradient-cyan">RESISTANCE</span>
+                    </h2>
+                    
+                    <p class="text-xl text-gray-300 mb-4 max-w-2xl mx-auto">
+                        Pre-order now and secure exclusive operative skins, weapon blueprints, and early access to the beta.
+                    </p>
+                    
+                    <div class="font-mono text-neon-orange text-lg mb-12">
+                        <span class="text-gray-500">LAUNCH PRICE:</span> $59.99 <span class="text-gray-500 line-through ml-2">$79.99</span>
+                    </div>
+                    
+                    <!-- Edition Cards -->
+                    <div class="grid md:grid-cols-3 gap-6 mb-12">
+                        <!-- Standard -->
+                        <div class="border border-white/10 bg-dark-bg/80 backdrop-blur p-6 text-left hover:border-neon-cyan transition-colors">
+                            <h3 class="font-display text-xl font-bold text-white mb-2">STANDARD</h3>
+                            <div class="text-3xl font-bold text-neon-cyan mb-4">$59.99</div>
+                            <ul class="space-y-2 text-sm text-gray-400 mb-6">
+                                <li>• Base Game</li>
+                                <li>• Pre-order Bonus Skin</li>
+                                <li>• Digital Soundtrack</li>
+                            </ul>
+                            <button class="w-full py-3 border border-neon-cyan text-neon-cyan font-display font-bold uppercase tracking-wider hover:bg-neon-cyan hover:text-black transition-all">
+                                Select
+                            </button>
+                        </div>
+                        
+                        <!-- Deluxe (Featured) -->
+                        <div class="border-2 border-neon-magenta bg-dark-bg/90 backdrop-blur p-6 text-left relative transform scale-105">
+                            <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-neon-magenta text-black font-mono text-xs font-bold uppercase">
+                                Most Popular
+                            </div>
+                            <h3 class="font-display text-xl font-bold text-white mb-2">DELUXE</h3>
+                            <div class="text-3xl font-bold text-neon-magenta mb-4">$79.99</div>
+                            <ul class="space-y-2 text-sm text-gray-400 mb-6">
+                                <li>• Base Game</li>
+                                <li>• Season Pass (Year 1)</li>
+                                <li>• 4 Exclusive Operative Skins</li>
+                                <li>• Weapon Blueprint Pack</li>
+                                <li>• Beta Access</li>
+                            </ul>
+                            <button class="w-full py-3 bg-neon-magenta text-black font-display font-bold uppercase tracking-wider hover:bg-neon-magenta/80 transition-all">
+                                Select
+                            </button>
+                        </div>
+                        
+                        <!-- Collector's -->
+                        <div class="border border-white/10 bg-dark-bg/80 backdrop-blur p-6 text-left hover:border-neon-orange transition-colors">
+                            <h3 class="font-display text-xl font-bold text-white mb-2">COLLECTOR'S</h3>
+                            <div class="text-3xl font-bold text-neon-orange mb-4">$149.99</div>
+                            <ul class="space-y-2 text-sm text-gray-400 mb-6">
+                                <li>• Everything in Deluxe</li>
+                                <li>• Steelbook Case</li>
+                                <li>• Artbook (Hardcover)</li>
+                                <li>• 12" Statue</li>
+                                <li>• Priority Beta Access</li>
+                            </ul>
+                            <button class="w-full py-3 border border-neon-orange text-neon-orange font-display font-bold uppercase tracking-wider hover:bg-neon-orange hover:text-black transition-all">
+                                Select
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Wishlist Button -->
+                    <button class="px-12 py-4 bg-gradient-to-r from-neon-cyan via-neon-magenta to-neon-orange text-black font-display font-bold text-lg uppercase tracking-widest hover:shadow-2xl hover:shadow-neon-cyan/50 transition-all transform hover:scale-105">
+                        Add to Wishlist
+                    </button>
+                    
+                    <p class="mt-6 text-gray-500 text-sm font-mono">
+                        Platforms: PC (Steam/Epic) | PlayStation 5 | Xbox Series X/S
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="relative w-full py-16 bg-darker border-t border-white/10">
+        <div class="w-full px-6 lg:px-12">
+            <div class="max-w-7xl mx-auto">
+                <div class="grid md:grid-cols-4 gap-12 mb-12">
+                    <!-- Logo & Description -->
+                    <div class="md:col-span-2">
+                        <a href="#" class="font-display text-3xl font-black tracking-wider mb-4 inline-block">
+                            <span class="text-white">PHANTOM</span><span class="text-neon-cyan">_</span><span class="text-neon-magenta">PROTOCOL</span>
+                        </a>
+                        <p class="text-gray-500 mb-6 max-w-md">
+                            A next-generation tactical shooter from Shadowforge Studios. Enter the Sprawl. Become the Phantom.
+                        </p>
+                        <div class="flex gap-4">
+                            <a href="#" class="w-10 h-10 border border-white/20 flex items-center justify-center hover:border-neon-cyan hover:text-neon-cyan transition-colors">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/></svg>
+                            </a>
+                            <a href="#" class="w-10 h-10 border border-white/20 flex items-center justify-center hover:border-neon-magenta hover:text-neon-magenta transition-colors">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                            </a>
+                            <a href="#" class="w-10 h-10 border border-white/20 flex items-center justify-center hover:border-neon-orange hover:text-neon-orange transition-colors">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg>
+                            </a>
+                            <a href="#" class="w-10 h-10 border border-white/20 flex items-center justify-center hover:border-green-500 hover:text-green-500 transition-colors">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm-2 16h-2v-6h2v6zm-1-6.891c-.607 0-1.1-.496-1.1-1.109 0-.612.492-1.109 1.1-1.109s1.1.497 1.1 1.109c0 .613-.493 1.109-1.1 1.109zm8 6.891h-1.998v-2.861c0-1.881-2.002-1.722-2.002 0v2.861h-2v-6h2v1.093c.872-1.616 4-1.736 4 1.548v3.359z"/></svg>
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Links -->
+                    <div>
+                        <h4 class="font-display font-bold text-white mb-4 uppercase tracking-wider">Game</h4>
+                        <ul class="space-y-2 text-gray-500">
+                            <li><a href="#" class="hover:text-neon-cyan transition-colors">Gameplay</a></li>
+                            <li><a href="#" class="hover:text-neon-cyan transition-colors">Operatives</a></li>
+                            <li><a href="#" class="hover:text-neon-cyan transition-colors">The World</a></li>
+                            <li><a href="#" class="hover:text-neon-cyan transition-colors">Multiplayer</a></li>
+                            <li><a href="#" class="hover:text-neon-cyan transition-colors">News</a></li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Support -->
+                    <div>
+                        <h4 class="font-display font-bold text-white mb-4 uppercase tracking-wider">Support</h4>
+                        <ul class="space-y-2 text-gray-500">
+                            <li><a href="#" class="hover:text-neon-cyan transition-colors">Help Center</a></li>
+                            <li><a href="#" class="hover:text-neon-cyan transition-colors">Community</a></li>
+                            <li><a href="#" class="hover:text-neon-cyan transition-colors">Server Status</a></li>
+                            <li><a href="#" class="hover:text-neon-cyan transition-colors">Contact</a></li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Bottom Bar -->
+                <div class="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4">
+                    <!-- Platform Icons -->
+                    <div class="flex items-center gap-6">
+                        <div class="flex items-center gap-2 text-gray-500">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+                            <span class="text-xs font-mono">PC</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-gray-500">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+                            <span class="text-xs font-mono">PS5</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-gray-500">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6.43 3.72C6.5 3.66 6.57 3.6 6.64 3.54c.19-.16.47-.12.61.08.14.2.1.48-.1.62-.06.04-.12.09-.18.13-.2.14-.48.09-.62-.11-.14-.19-.1-.47.08-.64zm11.14 0c.18.17.22.45.08.64-.14.2-.42.25-.62.11-.06-.04-.12-.09-.18-.13-.2-.14-.24-.42-.1-.62.14-.2.42-.24.61-.08.07.06.14.12.21.08zm-5.57.78c2.48 0 4.5 2.02 4.5 4.5s-2.02 4.5-4.5 4.5-4.5-2.02-4.5-4.5 2.02-4.5 4.5-4.5z"/></svg>
+                            <span class="text-xs font-mono">XBOX</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Age Rating -->
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-16 border-2 border-white/30 flex flex-col items-center justify-center">
+                            <span class="text-2xl font-bold text-white">M</span>
+                            <span class="text-[8px] text-gray-500">MATURE 17+</span>
+                        </div>
+                        <div class="text-xs text-gray-600 max-w-xs">
+                            Blood and Gore, Intense Violence, Strong Language, Suggestive Themes, Use of Drugs
+                        </div>
+                    </div>
+                    
+                    <!-- Copyright -->
+                    <div class="text-gray-600 text-sm font-mono">
+                        © 2025 Shadowforge Studios. All rights reserved.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // Particle System
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2;
+                this.color = Math.random() > 0.5 ? '#00f0ff' : '#ff00a0';
+                this.alpha = Math.random() * 0.5;
+            }
+            
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+        
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < 50; i++) {
+                particles.push(new Particle());
+            }
+        }
+        
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+            
+            // Draw connections
+            particles.forEach((a, i) => {
+                particles.slice(i + 1).forEach(b => {
+                    const dx = a.x - b.x;
+                    const dy = a.y - b.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < 150) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = '#00f0ff';
+                        ctx.globalAlpha = 0.1 * (1 - distance / 150);
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(a.x, a.y);
+                        ctx.lineTo(b.x, b.y);
+                        ctx.stroke();
+                        ctx.globalAlpha = 1;
+                    }
+                });
+            });
+            
+            requestAnimationFrame(animateParticles);
+        }
+        
+        initParticles();
+        animateParticles();
+        
+        // Scroll Reveal Animation
+        const revealElements = document.querySelectorAll('.reveal');
+        
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        });
+        
+        revealElements.forEach(el => revealObserver.observe(el));
+        
+        // Parallax Effect for Hero
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const hero = document.querySelector('.hero-bg');
+            if (hero) {
+                hero.style.transform = `translateY(${scrolled * 0.5}px)`;
+            }
+        });
+        
+        // Glitch effect on hover for logo
+        const glitchElements = document.querySelectorAll('.glitch');
+        glitchElements.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                el.style.animation = 'glitch 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) both infinite';
+            });
+            el.addEventListener('mouseleave', () => {
+                el.style.animation = '';
+            });
+        });
+        
+        // Smooth scroll for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+        
+        // Mobile menu toggle
+        const mobileMenu = document.getElementById('mobile-menu');
+        if (mobileMenu) {
+            mobileMenu.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
